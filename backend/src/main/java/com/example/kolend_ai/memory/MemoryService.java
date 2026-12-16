@@ -16,9 +16,30 @@ public class MemoryService {
     }
 
     // Save a new memory
-    public UserMemory createMemory(String userId, String content, String category) {
+    public UserMemory createMemory(
+            String userId,
+            String content,
+            String category) {
 
-        UserMemory memory = new UserMemory(userId, content, category);
+        String cleanContent = content.trim();
+
+        // Check whether this memory already exists
+        boolean alreadyExists =
+                memoryRepository.existsByUserIdAndContentIgnoreCase(
+                        userId, cleanContent);
+
+        if (alreadyExists) {
+            return memoryRepository
+                    .findByUserIdOrderByCreatedAtDesc(userId)
+                    .stream()
+                    .filter(memory -> memory.getContent()
+                            .equalsIgnoreCase(cleanContent))
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        UserMemory memory = new UserMemory(
+                userId, cleanContent, category);
 
         return memoryRepository.save(memory);
     }
